@@ -201,19 +201,19 @@ private fun ConsentSetup(onDone: () -> Unit) {
     LazyColumn(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
             GuardCard {
-                Text("Setup — sirf apne phone ke liye", color = Color.White,
+                Text("Setup — for your own phone only", color = Color.White,
                     fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "AyX Guard tumhare apne phone ki anti-theft protection hai. " +
-                        "Setup tum khud kar rahe ho, isliye pehle sab samajh lo:\n\n" +
-                        "• Location imayx.in panel par jayegi (chori ho to dhundhne ke liye)\n" +
-                        "• Lost mode me front photo, voice recording, live frames owner panel par jayenge\n" +
-                        "• Call log, SMS, notifications owner panel par dikhenge\n" +
-                        "• Device Admin on karne se app uninstall nahi hoga; band karne ke liye password lagega\n" +
-                        "• App lock ke liye Accessibility lagegi (screen content nahi padhta)\n" +
-                        "• Protection notification hamesha dikhegi, kuch hidden nahi hai\n\n" +
-                        "Kisi aur ke phone me bina uski permission lagana galat hai aur illegal ho sakta hai.",
+                    "AyX Guard is anti-theft protection for your own phone. " +
+                        "You are setting it up yourself, so please read everything first:\n\n" +
+                        "• Location will be sent to the imayx.in panel (to find the phone if it is stolen)\n" +
+                        "• In lost mode, front photos, voice recordings and live frames will go to the owner panel\n" +
+                        "• Call log, SMS and notifications will be visible on the owner panel\n" +
+                        "• With Device Admin on, the app cannot be uninstalled; a password is needed to turn it off\n" +
+                        "• App lock needs Accessibility (it does not read screen content)\n" +
+                        "• The protection notification will always be visible; nothing is hidden\n\n" +
+                        "Installing this on someone else's phone without their permission is wrong and may be illegal.",
                     color = Sub, fontSize = 14.sp,
                 )
                 Spacer(Modifier.height(12.dp))
@@ -222,7 +222,7 @@ private fun ConsentSetup(onDone: () -> Unit) {
                         checked = agree, onCheckedChange = { agree = it },
                         colors = SwitchDefaults.colors(checkedThumbColor = Color.Black, checkedTrackColor = Accent, uncheckedThumbColor = Sub, uncheckedTrackColor = Color(0xFF1C1F26)),
                     )
-                    Text("Ye mera apna phone hai, main samajh gaya",
+                    Text("This is my own phone and I understand",
                         color = Color.White, modifier = Modifier.padding(start = 8.dp))
                 }
             }
@@ -230,9 +230,9 @@ private fun ConsentSetup(onDone: () -> Unit) {
         item {
             GuardCard {
                 Text("Backend account ID + password", color = Color.White, fontWeight = FontWeight.Bold)
-                Text("Apni ID aur password banao — website panel me isi ID se login karke " +
-                    "location/photo/command milega. Yahi password app lock, admin band karna " +
-                    "aur SMS command ke liye bhi hoga. Yaad rakhna.",
+                Text("Create your ID and password — log in to the website panel with this ID " +
+                    "to get location, photos and commands. The same password is used for app lock, " +
+                    "turning off admin and SMS commands. Please remember it.",
                     color = Sub, fontSize = 13.sp)
                 Spacer(Modifier.height(10.dp))
                 OutlinedTextField(username, { username = it }, label = { Text("Account ID (username)") },
@@ -242,32 +242,32 @@ private fun ConsentSetup(onDone: () -> Unit) {
                     visualTransformation = PasswordVisualTransformation(), singleLine = true,
                     modifier = Modifier.fillMaxWidth(), colors = guardFieldColors(), shape = RoundedCornerShape(14.dp))
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(password2, { password2 = it }, label = { Text("Password fir se") },
+                OutlinedTextField(password2, { password2 = it }, label = { Text("Password again") },
                     visualTransformation = PasswordVisualTransformation(), singleLine = true,
                     modifier = Modifier.fillMaxWidth(), colors = guardFieldColors(), shape = RoundedCornerShape(14.dp))
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(ownerNumber, { ownerNumber = it },
-                    label = { Text("Trusted number (SMS command ke liye)") },
+                    label = { Text("Trusted number (for SMS commands)") },
                     singleLine = true, modifier = Modifier.fillMaxWidth(), colors = guardFieldColors(), shape = RoundedCornerShape(14.dp))
                 if (error.isNotBlank()) {
                     Text(error, color = Color(0xFFFF5252), modifier = Modifier.padding(top = 8.dp))
                 }
                 Spacer(Modifier.height(12.dp))
-                GreenButton(if (busy) "Account ban raha hai…" else "ID banao + Setup complete karo") {
+                GreenButton(if (busy) "Creating account…" else "Create ID + complete setup") {
                     when {
                         busy -> {}
-                        !agree -> error = "Pehle agree karo"
-                        username.trim().length < 3 -> error = "Account ID kam se kam 3 character"
-                        password.length < 6 -> error = "Password kam se kam 6 character"
-                        password != password2 -> error = "Password match nahi hua"
+                        !agree -> error = "Please agree first"
+                        username.trim().length < 3 -> error = "Account ID must be at least 3 characters"
+                        password.length < 6 -> error = "Password must be at least 6 characters"
+                        password != password2 -> error = "Passwords do not match"
                         ownerNumber.filter { it.isDigit() }.length < 10 ->
-                            error = "Trusted number sahi dalo"
+                            error = "Enter a valid trusted number"
                         else -> {
                             busy = true; error = ""
                             scope.launch {
-                                // Pehle register; ID pehle se ho to login try.
+                                // Register first; if the ID already exists, try logging in.
                                 var err = Backend.accountAuth(username, password, register = true)
-                                if (err != null && err.contains("pehle se hai")) {
+                                if (err != null && err.contains("already exists")) {
                                     err = Backend.accountAuth(username, password, register = false)
                                 }
                                 busy = false
@@ -283,14 +283,14 @@ private fun ConsentSetup(onDone: () -> Unit) {
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                DarkButton("Pehle se ID hai — login karo") {
+                DarkButton("Already have an ID — log in") {
                     if (busy) return@DarkButton
                     when {
-                        !agree -> error = "Pehle agree karo"
-                        username.trim().length < 3 -> error = "Account ID dalo"
-                        password.length < 6 -> error = "Password dalo (kam se kam 6 character)"
+                        !agree -> error = "Please agree first"
+                        username.trim().length < 3 -> error = "Enter your account ID"
+                        password.length < 6 -> error = "Enter your password (at least 6 characters)"
                         ownerNumber.filter { it.isDigit() }.length < 10 ->
-                            error = "Trusted number sahi dalo"
+                            error = "Enter a valid trusted number"
                         else -> {
                             busy = true; error = ""
                             scope.launch {
@@ -319,15 +319,15 @@ private fun AdsLockScreen(watch: WatchState) {
     var msg by remember { mutableStateOf("") }
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         GuardCard {
-            Text("⏰ Time khatam", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text("⏰ Time over", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
             Text(
-                "1 ad dekho, ${watch.rewardMinutes / 60} hr free milega. " +
-                    "Protection (location/command) band nahi hui hai, sirf app screen locked hai.",
+                "Watch 1 ad to get ${watch.rewardMinutes / 60} hr free. " +
+                    "Protection (location/commands) is still on; only the app screen is locked.",
                 color = Sub,
             )
             Spacer(Modifier.height(14.dp))
-            GreenButton(if (busy) "Ad khul raha hai…" else "Watch 1 ad — ${watch.rewardMinutes / 60} hr unlock") {
+            GreenButton(if (busy) "Opening ad…" else "Watch 1 ad — ${watch.rewardMinutes / 60} hr unlock") {
                 if (busy) return@GreenButton
                 busy = true
                 scope.launch {
@@ -335,11 +335,11 @@ private fun AdsLockScreen(watch: WatchState) {
                     val url = WatchManager.startAd()
                     if (url != null) {
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                        msg = "Ad ke baad wapas aao, unlock check ho raha hai…"
+                        msg = "Come back after the ad; checking unlock…"
                         if (!WatchManager.awaitUnlock(previous)) {
-                            msg = "Abhi unlock nahi hua, ad pura dekho fir retry karo"
+                            msg = "Not unlocked yet. Watch the full ad, then retry"
                         }
-                    } else msg = "Internet check karo, fir retry"
+                    } else msg = "Check your internet connection, then retry"
                     busy = false
                 }
             }
@@ -360,11 +360,11 @@ private fun AccountCard(bump: () -> Unit) {
         Text("Backend account", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(6.dp))
         if (connected) {
-            Text("ID: ${GuardPrefs.username} — connected ✓\nWebsite panel me isi ID se location/photo/command milega.",
+            Text("ID: ${GuardPrefs.username} — connected ✓\nLog in to the website panel with this ID for location, photos and commands.",
                 color = Sub, fontSize = 13.sp)
         } else {
-            Text("Account connect nahi hai. ID + password se banao ya login karo, " +
-                "tabhi location/photo website panel par jayega.", color = Sub, fontSize = 13.sp)
+            Text("Account not connected. Create one with an ID + password or log in, " +
+                "so location and photos can reach the website panel.", color = Sub, fontSize = 13.sp)
             Spacer(Modifier.height(10.dp))
             OutlinedTextField(username, { username = it }, label = { Text("Account ID") },
                 singleLine = true, modifier = Modifier.fillMaxWidth(), colors = guardFieldColors(), shape = RoundedCornerShape(14.dp))
@@ -373,24 +373,24 @@ private fun AccountCard(bump: () -> Unit) {
                 visualTransformation = PasswordVisualTransformation(), singleLine = true,
                 modifier = Modifier.fillMaxWidth(), colors = guardFieldColors(), shape = RoundedCornerShape(14.dp))
             Spacer(Modifier.height(10.dp))
-            GreenButton(if (busy) "Wait…" else "ID banao (register)") {
+            GreenButton(if (busy) "Wait…" else "Create ID (register)") {
                 if (busy) return@GreenButton
                 busy = true
                 scope.launch {
                     val err = Backend.accountAuth(username, password, register = true)
                     busy = false
-                    msg = err ?: "Account ban gaya, connected ✓"
+                    msg = err ?: "Account created, connected ✓"
                     if (err == null) bump()
                 }
             }
             Spacer(Modifier.height(8.dp))
-            DarkButton("Login karo") {
+            DarkButton("Log in") {
                 if (busy) return@DarkButton
                 busy = true
                 scope.launch {
                     val err = Backend.accountAuth(username, password, register = false)
                     busy = false
-                    msg = err ?: "Login ho gaya, connected ✓"
+                    msg = err ?: "Logged in, connected ✓"
                     if (err == null) bump()
                 }
             }
@@ -454,8 +454,8 @@ private fun Dashboard(refresh: Int, bump: () -> Unit) {
                         Text("Protection", color = Color.White, fontSize = 18.sp,
                             fontWeight = FontWeight.Bold)
                         Text(
-                            if (protection) "ON — location + commands chal rahe hain"
-                            else "OFF — chori ho to kuch nahi milega",
+                            if (protection) "ON — location + commands are running"
+                            else "OFF — if the phone is stolen, nothing will be available",
                             color = Sub, fontSize = 13.sp,
                         )
                     }
@@ -477,7 +477,7 @@ private fun Dashboard(refresh: Int, bump: () -> Unit) {
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text("Lost mode", color = Color.White, fontWeight = FontWeight.Bold)
-                        Text("Phone gum/chori ho tab ON karo — tez location + photo frames",
+                        Text("Turn ON if the phone is lost/stolen — fast location + photo frames",
                             color = Sub, fontSize = 13.sp)
                     }
                     Switch(
@@ -518,7 +518,7 @@ private fun Dashboard(refresh: Int, bump: () -> Unit) {
                     }
                 }
                 Spacer(Modifier.height(10.dp))
-                GreenButton("Sab permissions do") { requestAll() }
+                GreenButton("Grant all permissions") { requestAll() }
                 Spacer(Modifier.height(8.dp))
                 DarkButton("Background location (Always allow)") {
                     if (Build.VERSION.SDK_INT >= 29) {
@@ -526,7 +526,7 @@ private fun Dashboard(refresh: Int, bump: () -> Unit) {
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                DarkButton("Device Admin ON karo") {
+                DarkButton("Turn ON Device Admin") {
                     val intent = Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).apply {
                         putExtra(
                             DevicePolicyManager.EXTRA_DEVICE_ADMIN,
@@ -534,21 +534,21 @@ private fun Dashboard(refresh: Int, bump: () -> Unit) {
                         )
                         putExtra(
                             DevicePolicyManager.EXTRA_ADD_EXPLANATION,
-                            "AyX Guard uninstall block + remote lock ke liye",
+                            "For AyX Guard uninstall block + remote lock",
                         )
                     }
                     context.startActivity(intent)
                 }
                 Spacer(Modifier.height(8.dp))
-                DarkButton("Accessibility ON karo (app lock)") {
+                DarkButton("Turn ON Accessibility (app lock)") {
                     context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                 }
                 Spacer(Modifier.height(8.dp))
-                DarkButton("Notification access ON karo") {
+                DarkButton("Turn ON notification access") {
                     context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
                 }
                 Spacer(Modifier.height(8.dp))
-                DarkButton("All files access do") {
+                DarkButton("Grant all files access") {
                     if (Build.VERSION.SDK_INT >= 30) {
                         runCatching {
                             context.startActivity(
@@ -567,27 +567,27 @@ private fun Dashboard(refresh: Int, bump: () -> Unit) {
             GuardCard {
                 Text("Test / actions", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(10.dp))
-                DarkButton("📍 Location abhi bhejo") {
-                    GuardService.start(context, GuardService.ACTION_LOCATE); msg = "Location bheja"
+                DarkButton("📍 Send location now") {
+                    GuardService.start(context, GuardService.ACTION_LOCATE); msg = "Location sent"
                 }
                 Spacer(Modifier.height(8.dp))
-                DarkButton("📸 Front photo lo") {
-                    GuardService.start(context, GuardService.ACTION_PHOTO); msg = "Photo liya, panel par jayega"
+                DarkButton("📸 Take front photo") {
+                    GuardService.start(context, GuardService.ACTION_PHOTO); msg = "Photo taken; it will appear on the panel"
                 }
                 Spacer(Modifier.height(8.dp))
                 DarkButton("🎙 Voice recording 60s") {
-                    GuardService.start(context, GuardService.ACTION_VOICE); msg = "Recording chal rahi hai"
+                    GuardService.start(context, GuardService.ACTION_VOICE); msg = "Recording in progress"
                 }
                 Spacer(Modifier.height(8.dp))
                 DarkButton("🖥 Screen recording") {
                     context.startActivity(Intent(context, ScreenRecordActivity::class.java))
                 }
                 Spacer(Modifier.height(8.dp))
-                DarkButton("🔒 Phone lock karo (test)") {
+                DarkButton("🔒 Lock phone (test)") {
                     GuardService.start(context, GuardService.ACTION_LOCK)
                 }
                 Spacer(Modifier.height(8.dp))
-                DarkButton("🌐 Website panel kholo") {
+                DarkButton("🌐 Open website panel") {
                     context.startActivity(
                         Intent(Intent.ACTION_VIEW, Uri.parse("https://imayx.in/admin/ayx-group/")),
                     )
@@ -598,10 +598,10 @@ private fun Dashboard(refresh: Int, bump: () -> Unit) {
         item {
             GuardCard {
                 Text("App lock", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Text("Jo app lock hoga, khulne par password mangega. Accessibility ON hona chahiye.",
+                Text("A locked app will ask for your password when opened. Accessibility must be ON.",
                     color = Sub, fontSize = 13.sp)
                 Spacer(Modifier.height(10.dp))
-                DarkButton(if (showApps) "List band karo" else "Apps choose karo") {
+                DarkButton(if (showApps) "Hide list" else "Choose apps") {
                     showApps = !showApps
                 }
             }
@@ -631,15 +631,15 @@ private fun Dashboard(refresh: Int, bump: () -> Unit) {
 
         item {
             GuardCard {
-                Text("Mera data", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text("My data", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(10.dp))
-                DarkButton("Call log dekho") { showData = "calls" }
+                DarkButton("View call log") { showData = "calls" }
                 Spacer(Modifier.height(8.dp))
-                DarkButton("SMS dekho") { showData = "sms" }
+                DarkButton("View SMS") { showData = "sms" }
                 Spacer(Modifier.height(8.dp))
-                DarkButton("Files dekho") { showData = "files" }
+                DarkButton("View files") { showData = "files" }
                 Spacer(Modifier.height(8.dp))
-                DarkButton("Events dekho") { showData = "events" }
+                DarkButton("View events") { showData = "events" }
                 if (showData.isNotBlank()) {
                     Spacer(Modifier.height(10.dp))
                     val lines = when (showData) {
@@ -650,7 +650,7 @@ private fun Dashboard(refresh: Int, bump: () -> Unit) {
                         }
                         else -> GuardPrefs.events().lines().take(40)
                     }
-                    if (lines.isEmpty()) Text("Kuch nahi mila / permission nahi hai", color = Sub)
+                    if (lines.isEmpty()) Text("Nothing found / permission not granted", color = Sub)
                     lines.forEach { Text(it, color = Color.White, fontSize = 13.sp,
                         modifier = Modifier.padding(vertical = 2.dp)) }
                 }
@@ -662,7 +662,7 @@ private fun Dashboard(refresh: Int, bump: () -> Unit) {
                 Text("SMS commands", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "Trusted number (${GuardPrefs.ownerNumber}) se SMS bhejo:\n" +
+                    "Send an SMS from the trusted number (${GuardPrefs.ownerNumber}):\n" +
                         "GUARD <password> LOCK\nGUARD <password> LOST\n" +
                         "GUARD <password> FOUND\nGUARD <password> LOCATE\n" +
                         "GUARD <password> PHOTO\nGUARD <password> VOICE\n" +
@@ -674,12 +674,12 @@ private fun Dashboard(refresh: Int, bump: () -> Unit) {
 
         item {
             GuardCard {
-                Text("Protection band / uninstall", color = Color.White, fontSize = 18.sp,
+                Text("Turn off protection / uninstall", color = Color.White, fontSize = 18.sp,
                     fontWeight = FontWeight.Bold)
                 Text(
-                    "Device Admin band karne ke liye pehle yaha password dalo. " +
-                        "Note: Android settings se admin band karna system rok nahi sakta, " +
-                        "isliye phone lock password mazboot rakho.",
+                    "Enter your password here first to turn off Device Admin. " +
+                        "Note: the system cannot stop admin from being turned off in Android settings, " +
+                        "so keep a strong phone lock password.",
                     color = Sub, fontSize = 13.sp,
                 )
                 Spacer(Modifier.height(10.dp))
@@ -688,7 +688,7 @@ private fun Dashboard(refresh: Int, bump: () -> Unit) {
                         visualTransformation = PasswordVisualTransformation(), singleLine = true,
                         modifier = Modifier.fillMaxWidth(), colors = guardFieldColors(), shape = RoundedCornerShape(14.dp))
                     Spacer(Modifier.height(8.dp))
-                    GreenButton("Password check karke admin band karo") {
+                    GreenButton("Verify password and turn off admin") {
                         if (GuardPrefs.checkPassword(pw)) {
                             val dpm = context.getSystemService(Context.DEVICE_POLICY_SERVICE)
                                 as DevicePolicyManager
@@ -699,12 +699,12 @@ private fun Dashboard(refresh: Int, bump: () -> Unit) {
                             }
                             GuardPrefs.protectionOn = false
                             GuardService.stop(context)
-                            msg = "Admin band ho gaya, ab uninstall kar sakte ho"
+                            msg = "Admin turned off. You can now uninstall the app"
                             pwDialog = ""; pw = ""; bump()
-                        } else msg = "Galat password"
+                        } else msg = "Wrong password"
                     }
                 } else {
-                    DarkButton("Password dalke band karo") { pwDialog = "admin_off" }
+                    DarkButton("Enter password to turn off") { pwDialog = "admin_off" }
                 }
             }
         }

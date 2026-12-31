@@ -31,12 +31,12 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
- * Always-visible foreground protection service (notification kabhi hide nahi).
+ * Always-visible foreground protection service (notification is never hidden).
  * - Location upload to imayx.in (normal: 15 min, lost mode: 1 min)
  * - Website panel commands poll: lock / unlock-lost / locate / photo /
  *   voice / live-frames / siren-off etc.
  * - Live camera = front photo frames every 5s uploaded while lost mode on
- *   (TODO(live): WebRTC stream jab backend ready ho).
+ *   (TODO(live): WebRTC stream when the backend is ready).
  */
 class GuardService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

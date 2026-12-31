@@ -25,7 +25,7 @@ object Backend {
     private fun tokenFor(path: String): String? =
         if (path.startsWith("/guard/")) GuardPrefs.guardToken else GuardPrefs.jwt
 
-    /** Status + body, account register/login ke error dikhane ke liye. */
+    /** Status + body, for showing account register/login errors. */
     suspend fun postRaw(path: String, body: JSONObject): Pair<Int, JSONObject?> =
         withContext(Dispatchers.IO) {
             runCatching {
@@ -43,7 +43,7 @@ object Backend {
             }.getOrDefault(0 to null)
         }
 
-    /** ID + password se backend account banao (ya login karo). Null = success. */
+    /** Create a backend account with ID + password (or log in). Null = success. */
     suspend fun accountAuth(username: String, password: String, register: Boolean): String? {
         val body = JSONObject()
             .put("username", username.trim().lowercase())
@@ -55,16 +55,16 @@ object Backend {
         if (code in 200..299 && json != null) {
             GuardPrefs.username = json.optString("username", username)
             GuardPrefs.guardToken = json.optString("token").ifBlank { null }
-            return if (GuardPrefs.guardToken.isNullOrBlank()) "Server token nahi mila" else null
+            return if (GuardPrefs.guardToken.isNullOrBlank()) "Server token not received" else null
         }
-        if (code == 0) return "Internet/server nahi mila, baad me Dashboard se retry karo"
+        if (code == 0) return "No internet/server connection. Retry later from the Dashboard"
         val errCode = json?.optJSONObject("error")?.optString("code").orEmpty()
         return when (errCode) {
-            "username_taken" -> "Ye ID pehle se hai, login karo ya dusri ID lo"
-            "invalid_login" -> "ID ya password galat hai"
-            "invalid_username" -> "ID 3-32 character, sirf a-z 0-9 _ . -"
-            "weak_password" -> "Password kam se kam 6 character"
-            else -> "Server error ($code), baad me retry karo"
+            "username_taken" -> "This ID already exists. Log in or choose another ID"
+            "invalid_login" -> "Wrong ID or password"
+            "invalid_username" -> "ID must be 3-32 characters, only a-z 0-9 _ . -"
+            "weak_password" -> "Password must be at least 6 characters"
+            else -> "Server error ($code). Please retry later"
         }
     }
 

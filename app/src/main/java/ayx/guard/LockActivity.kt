@@ -44,7 +44,7 @@ class LockActivity : ComponentActivity() {
             ) {
                 Text("🔒 $appName locked", color = Color.White,
                     fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                Text("AyX Guard password dalo", color = Color.Gray,
+                Text("Enter your AyX Guard password", color = Color.Gray,
                     modifier = Modifier.padding(vertical = 8.dp))
                 OutlinedTextField(
                     value = password,
@@ -66,7 +66,7 @@ class LockActivity : ComponentActivity() {
                                 System.currentTimeMillis() + 5 * 60_000
                             finish()
                         } else {
-                            error = "Galat password"
+                            error = "Wrong password"
                             GuardPrefs.logEvent("app_lock_wrong_password $pkg")
                             if (GuardPrefs.lostMode) {
                                 GuardService.start(this@LockActivity, GuardService.ACTION_PHOTO)
@@ -90,14 +90,14 @@ class LockActivity : ComponentActivity() {
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1C1F26)),
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-                ) { Text("Home jao", color = Color.White) }
+                ) { Text("Go home", color = Color.White) }
             }
         }
     }
 
     @Deprecated("deprecated")
     override fun onBackPressed() {
-        // Back se locked app me wapas nahi; home jao.
+        // Back must not return to the locked app; go home.
         startActivity(
             Intent(Intent.ACTION_MAIN).apply {
                 addCategory(Intent.CATEGORY_HOME)

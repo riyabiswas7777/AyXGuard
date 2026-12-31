@@ -8,7 +8,7 @@ import org.json.JSONObject
 /**
  * Ads unlock, same imayx.in watch-time backend as AyX Paste/Enhance.
  * Server is source of truth; phone clock change cannot unlock.
- * Defaults: first install 90 min free, 1 ad = 120 min (admin panel se badalta hai).
+ * Defaults: first install 90 min free, 1 ad = 120 min (changeable from the admin panel).
  * Note: watch-time lock only locks the app UI. Anti-theft protection
  * (location/commands) keeps running even when UI time is over.
  */

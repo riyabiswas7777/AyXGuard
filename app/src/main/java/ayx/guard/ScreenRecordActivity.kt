@@ -15,9 +15,9 @@ import java.io.File
 
 /**
  * Screen recording with the system MediaProjection consent dialog every
- * time (Android rule — bina consent screen record nahi ho sakta).
- * Owner taps record in app, system dialog aata hai, fir recording hoti hai
- * aur file app-private storage me save + upload hoti hai.
+ * time (Android rule — the screen cannot be recorded without consent).
+ * Owner taps record in the app, the system dialog appears, then recording
+ * starts and the file is saved to app-private storage and uploaded.
  */
 class ScreenRecordActivity : Activity() {
     private var projection: MediaProjection? = null
@@ -37,7 +37,7 @@ class ScreenRecordActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode != REQ || resultCode != RESULT_OK || data == null) {
-            Toast.makeText(this, "Screen recording cancel", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Screen recording cancelled", Toast.LENGTH_SHORT).show()
             finish()
             return
         }
@@ -65,8 +65,8 @@ class ScreenRecordActivity : Activity() {
             recorder?.surface, null, null,
         )
         recorder?.start()
-        Toast.makeText(this, "Screen recording chal rahi hai (2 min)", Toast.LENGTH_LONG).show()
-        // Background me jao, 2 min baad stop karke upload.
+        Toast.makeText(this, "Screen recording in progress (2 min)", Toast.LENGTH_LONG).show()
+        // Go to the background; stop after 2 min and upload.
         moveTaskToBack(true)
         Thread {
             Thread.sleep(122_000)

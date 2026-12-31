@@ -74,7 +74,7 @@ object GuardPrefs {
         get() = prefs.getString("username", "") ?: ""
         set(v) = prefs.edit().putString("username", v.trim().lowercase()).apply()
 
-    /** Guard account token (location/commands), alag hai watch jwt se. */
+    /** Guard account token (location/commands), separate from the watch JWT. */
     var guardToken: String?
         get() = prefs.getString("guard_token", null)
         set(v) = prefs.edit().putString("guard_token", v).apply()
