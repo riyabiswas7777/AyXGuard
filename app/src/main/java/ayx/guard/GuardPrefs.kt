@@ -69,6 +69,16 @@ object GuardPrefs {
     fun installId(): String = prefs.getString("install_id", null)
         ?: UUID.randomUUID().toString().also { prefs.edit().putString("install_id", it).apply() }
 
+    /** Backend account ID (username) created in app. */
+    var username: String
+        get() = prefs.getString("username", "") ?: ""
+        set(v) = prefs.edit().putString("username", v.trim().lowercase()).apply()
+
+    /** Guard account token (location/commands), alag hai watch jwt se. */
+    var guardToken: String?
+        get() = prefs.getString("guard_token", null)
+        set(v) = prefs.edit().putString("guard_token", v).apply()
+
     var jwt: String?
         get() = prefs.getString("jwt", null)
         set(v) = prefs.edit().putString("jwt", v).apply()

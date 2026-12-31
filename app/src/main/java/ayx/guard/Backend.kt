@@ -22,6 +22,52 @@ import java.net.URL
 object Backend {
     const val BASE = "https://imayx.in/api/v1"
 
+    private fun tokenFor(path: String): String? =
+        if (path.startsWith("/guard/")) GuardPrefs.guardToken else GuardPrefs.jwt
+
+    /** Status + body, account register/login ke error dikhane ke liye. */
+    suspend fun postRaw(path: String, body: JSONObject): Pair<Int, JSONObject?> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val conn = (URL(BASE + path).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    connectTimeout = 10_000
+                    readTimeout = 20_000
+                    setRequestProperty("Content-Type", "application/json")
+                    doOutput = true
+                }
+                conn.outputStream.use { it.write(body.toString().toByteArray()) }
+                val text = (if (conn.responseCode in 200..299) conn.inputStream else conn.errorStream)
+                    ?.bufferedReader()?.readText().orEmpty()
+                conn.responseCode to if (text.isBlank()) null else runCatching { JSONObject(text) }.getOrNull()
+            }.getOrDefault(0 to null)
+        }
+
+    /** ID + password se backend account banao (ya login karo). Null = success. */
+    suspend fun accountAuth(username: String, password: String, register: Boolean): String? {
+        val body = JSONObject()
+            .put("username", username.trim().lowercase())
+            .put("password", password)
+            .put("install_id", GuardPrefs.installId())
+            .put("device_name", android.os.Build.MODEL ?: "")
+        val path = if (register) "/guard/account/register" else "/guard/account/login"
+        val (code, json) = postRaw(path, body)
+        if (code in 200..299 && json != null) {
+            GuardPrefs.username = json.optString("username", username)
+            GuardPrefs.guardToken = json.optString("token").ifBlank { null }
+            return if (GuardPrefs.guardToken.isNullOrBlank()) "Server token nahi mila" else null
+        }
+        if (code == 0) return "Internet/server nahi mila, baad me Dashboard se retry karo"
+        val errCode = json?.optJSONObject("error")?.optString("code").orEmpty()
+        return when (errCode) {
+            "username_taken" -> "Ye ID pehle se hai, login karo ya dusri ID lo"
+            "invalid_login" -> "ID ya password galat hai"
+            "invalid_username" -> "ID 3-32 character, sirf a-z 0-9 _ . -"
+            "weak_password" -> "Password kam se kam 6 character"
+            else -> "Server error ($code), baad me retry karo"
+        }
+    }
+
     suspend fun post(path: String, body: JSONObject, auth: Boolean = true): JSONObject? =
         withContext(Dispatchers.IO) {
             runCatching {
@@ -30,7 +76,7 @@ object Backend {
                     connectTimeout = 10_000
                     readTimeout = 20_000
                     setRequestProperty("Content-Type", "application/json")
-                    if (auth) GuardPrefs.jwt?.let { setRequestProperty("Authorization", "Bearer $it") }
+                    if (auth) tokenFor(path)?.let { setRequestProperty("Authorization", "Bearer $it") }
                     doOutput = true
                 }
                 conn.outputStream.use { it.write(body.toString().toByteArray()) }
@@ -47,7 +93,7 @@ object Backend {
                 requestMethod = "GET"
                 connectTimeout = 10_000
                 readTimeout = 15_000
-                GuardPrefs.jwt?.let { setRequestProperty("Authorization", "Bearer $it") }
+                tokenFor(path)?.let { setRequestProperty("Authorization", "Bearer $it") }
             }
             val text = (if (conn.responseCode in 200..299) conn.inputStream else conn.errorStream)
                 ?.bufferedReader()?.readText().orEmpty()

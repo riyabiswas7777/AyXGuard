@@ -24,6 +24,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -77,7 +78,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun GuardCard(content: @Composable Column.() -> Unit) {
+private fun GuardCard(content: @Composable ColumnScope.() -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
@@ -175,7 +176,10 @@ private fun GuardApp() {
 @Composable
 private fun ConsentSetup(onDone: () -> Unit) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var agree by remember { mutableStateOf(false) }
+    var username by remember { mutableStateOf(GuardPrefs.username) }
+    var busy by remember { mutableStateOf(false) }
     var password by remember { mutableStateOf("") }
     var password2 by remember { mutableStateOf("") }
     var ownerNumber by remember { mutableStateOf("") }
@@ -212,10 +216,15 @@ private fun ConsentSetup(onDone: () -> Unit) {
         }
         item {
             GuardCard {
-                Text("Owner password", color = Color.White, fontWeight = FontWeight.Bold)
-                Text("App lock, admin band karna, SMS command — sab isi password se hoga. Yaad rakhna.",
+                Text("Backend account ID + password", color = Color.White, fontWeight = FontWeight.Bold)
+                Text("Apni ID aur password banao — website panel me isi ID se login karke " +
+                    "location/photo/command milega. Yahi password app lock, admin band karna " +
+                    "aur SMS command ke liye bhi hoga. Yaad rakhna.",
                     color = Sub, fontSize = 13.sp)
                 Spacer(Modifier.height(10.dp))
+                OutlinedTextField(username, { username = it }, label = { Text("Account ID (username)") },
+                    singleLine = true, modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(8.dp))
                 OutlinedTextField(password, { password = it }, label = { Text("Password") },
                     visualTransformation = PasswordVisualTransformation(), singleLine = true,
                     modifier = Modifier.fillMaxWidth())
@@ -231,18 +240,56 @@ private fun ConsentSetup(onDone: () -> Unit) {
                     Text(error, color = Color(0xFFFF5252), modifier = Modifier.padding(top = 8.dp))
                 }
                 Spacer(Modifier.height(12.dp))
-                GreenButton("Setup complete karo") {
+                GreenButton(if (busy) "Account ban raha hai…" else "ID banao + Setup complete karo") {
                     when {
+                        busy -> {}
                         !agree -> error = "Pehle agree karo"
-                        password.length < 4 -> error = "Password kam se kam 4 character"
+                        username.trim().length < 3 -> error = "Account ID kam se kam 3 character"
+                        password.length < 6 -> error = "Password kam se kam 6 character"
                         password != password2 -> error = "Password match nahi hua"
                         ownerNumber.filter { it.isDigit() }.length < 10 ->
                             error = "Trusted number sahi dalo"
                         else -> {
-                            GuardPrefs.setPassword(password)
-                            GuardPrefs.ownerNumber = ownerNumber
-                            GuardPrefs.setConsent()
-                            onDone()
+                            busy = true; error = ""
+                            scope.launch {
+                                // Pehle register; ID pehle se ho to login try.
+                                var err = Backend.accountAuth(username, password, register = true)
+                                if (err != null && err.contains("pehle se hai")) {
+                                    err = Backend.accountAuth(username, password, register = false)
+                                }
+                                busy = false
+                                if (err == null || err.contains("Internet")) {
+                                    GuardPrefs.username = username
+                                    GuardPrefs.setPassword(password)
+                                    GuardPrefs.ownerNumber = ownerNumber
+                                    GuardPrefs.setConsent()
+                                    onDone()
+                                } else error = err
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                DarkButton("Pehle se ID hai — login karo") {
+                    if (busy) return@DarkButton
+                    when {
+                        !agree -> error = "Pehle agree karo"
+                        username.trim().length < 3 -> error = "Account ID dalo"
+                        password.length < 6 -> error = "Password dalo (kam se kam 6 character)"
+                        ownerNumber.filter { it.isDigit() }.length < 10 ->
+                            error = "Trusted number sahi dalo"
+                        else -> {
+                            busy = true; error = ""
+                            scope.launch {
+                                val err = Backend.accountAuth(username, password, register = false)
+                                busy = false
+                                if (err == null) {
+                                    GuardPrefs.setPassword(password)
+                                    GuardPrefs.ownerNumber = ownerNumber
+                                    GuardPrefs.setConsent()
+                                    onDone()
+                                } else error = err
+                            }
                         }
                     }
                 }
@@ -289,6 +336,57 @@ private fun AdsLockScreen(watch: WatchState) {
 }
 
 @Composable
+private fun AccountCard(bump: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var username by remember { mutableStateOf(GuardPrefs.username) }
+    var password by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var msg by remember { mutableStateOf("") }
+    val connected = !GuardPrefs.guardToken.isNullOrBlank()
+    GuardCard {
+        Text("Backend account", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(6.dp))
+        if (connected) {
+            Text("ID: ${GuardPrefs.username} — connected ✓\nWebsite panel me isi ID se location/photo/command milega.",
+                color = Sub, fontSize = 13.sp)
+        } else {
+            Text("Account connect nahi hai. ID + password se banao ya login karo, " +
+                "tabhi location/photo website panel par jayega.", color = Sub, fontSize = 13.sp)
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(username, { username = it }, label = { Text("Account ID") },
+                singleLine = true, modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(password, { password = it }, label = { Text("Password") },
+                visualTransformation = PasswordVisualTransformation(), singleLine = true,
+                modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(10.dp))
+            GreenButton(if (busy) "Wait…" else "ID banao (register)") {
+                if (busy) return@GreenButton
+                busy = true
+                scope.launch {
+                    val err = Backend.accountAuth(username, password, register = true)
+                    busy = false
+                    msg = err ?: "Account ban gaya, connected ✓"
+                    if (err == null) bump()
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            DarkButton("Login karo") {
+                if (busy) return@DarkButton
+                busy = true
+                scope.launch {
+                    val err = Backend.accountAuth(username, password, register = false)
+                    busy = false
+                    msg = err ?: "Login ho gaya, connected ✓"
+                    if (err == null) bump()
+                }
+            }
+        }
+        if (msg.isNotBlank()) Text(msg, color = Accent, modifier = Modifier.padding(top = 8.dp))
+    }
+}
+
+@Composable
 private fun Dashboard(refresh: Int, bump: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -331,6 +429,7 @@ private fun Dashboard(refresh: Int, bump: () -> Unit) {
     }
 
     LazyColumn(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        item { AccountCard(bump) }
         item {
             GuardCard {
                 Row(
