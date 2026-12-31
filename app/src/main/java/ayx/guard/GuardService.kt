@@ -11,6 +11,8 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.Manifest
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.location.Location
 import android.location.LocationListener
@@ -210,14 +212,22 @@ class GuardService : Service() {
     }
 
     private fun startForegroundCompat() {
-        if (Build.VERSION.SDK_INT >= 34) {
-            startForeground(
-                1001, notification(),
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION,
-            )
-        } else {
-            startForeground(1001, notification())
+        if (Build.VERSION.SDK_INT < 34) {
+            startForeground(1001, notification()); return
         }
+        val hasLocation = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+            checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        // Location FGS type crashes (SecurityException) when location permission
+        // is not granted / app not eligible. Fall back to specialUse type.
+        val types = if (hasLocation) listOf(
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION,
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
+        ) else listOf(ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        for (type in types) {
+            try { startForeground(1001, notification(), type); return }
+            catch (e: Exception) { /* try next type */ }
+        }
+        stopSelf()
     }
 
     private fun updateNotification() {
@@ -238,8 +248,10 @@ class GuardService : Service() {
             val intent = Intent(context, GuardService::class.java).apply {
                 if (action != null) this.action = action
             }
-            if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(intent)
-            else context.startService(intent)
+            try {
+                if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(intent)
+                else context.startService(intent)
+            } catch (e: Exception) { /* background FGS start not allowed; next foreground open retries */ }
         }
 
         fun stop(context: Context) {
