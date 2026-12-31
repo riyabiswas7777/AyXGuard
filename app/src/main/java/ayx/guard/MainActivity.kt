@@ -41,6 +41,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.foundation.border
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -92,6 +94,7 @@ private fun GuardCard(content: @Composable ColumnScope.() -> Unit) {
             .scale(scale)
             .clip(RoundedCornerShape(22.dp))
             .background(Card)
+            .border(1.dp, CardBorder, RoundedCornerShape(22.dp))
             .clickable(interaction, null) {}
             .padding(18.dp),
         content = content,
@@ -106,6 +109,7 @@ private fun PillHeader(remaining: String) {
             .height(50.dp)
             .clip(RoundedCornerShape(25.dp))
             .background(Card)
+            .border(1.dp, CardBorder, RoundedCornerShape(25.dp))
             .padding(horizontal = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -124,7 +128,7 @@ private fun GreenButton(text: String, onClick: () -> Unit) {
         onClick = onClick,
         colors = ButtonDefaults.buttonColors(containerColor = Accent),
         shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().height(52.dp),
     ) { Text(text, color = Color.Black, fontWeight = FontWeight.Bold) }
 }
 
@@ -134,9 +138,18 @@ private fun DarkButton(text: String, onClick: () -> Unit) {
         onClick = onClick,
         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1C1F26)),
         shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().height(50.dp),
     ) { Text(text, color = Color.White) }
 }
+
+@Composable
+private fun guardFieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+    focusedLabelColor = Accent, unfocusedLabelColor = Sub,
+    focusedBorderColor = Accent, unfocusedBorderColor = CardBorder,
+    cursorColor = Accent,
+    focusedContainerColor = Color(0xFF0D1016), unfocusedContainerColor = Color(0xFF0D1016),
+)
 
 private fun hasPerm(context: Context, perm: String): Boolean =
     ContextCompat.checkSelfPermission(context, perm) == PackageManager.PERMISSION_GRANTED
@@ -207,7 +220,7 @@ private fun ConsentSetup(onDone: () -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Switch(
                         checked = agree, onCheckedChange = { agree = it },
-                        colors = SwitchDefaults.colors(checkedThumbColor = Accent),
+                        colors = SwitchDefaults.colors(checkedThumbColor = Color.Black, checkedTrackColor = Accent, uncheckedThumbColor = Sub, uncheckedTrackColor = Color(0xFF1C1F26)),
                     )
                     Text("Ye mera apna phone hai, main samajh gaya",
                         color = Color.White, modifier = Modifier.padding(start = 8.dp))
@@ -223,19 +236,19 @@ private fun ConsentSetup(onDone: () -> Unit) {
                     color = Sub, fontSize = 13.sp)
                 Spacer(Modifier.height(10.dp))
                 OutlinedTextField(username, { username = it }, label = { Text("Account ID (username)") },
-                    singleLine = true, modifier = Modifier.fillMaxWidth())
+                    singleLine = true, modifier = Modifier.fillMaxWidth(), colors = guardFieldColors(), shape = RoundedCornerShape(14.dp))
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(password, { password = it }, label = { Text("Password") },
                     visualTransformation = PasswordVisualTransformation(), singleLine = true,
-                    modifier = Modifier.fillMaxWidth())
+                    modifier = Modifier.fillMaxWidth(), colors = guardFieldColors(), shape = RoundedCornerShape(14.dp))
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(password2, { password2 = it }, label = { Text("Password fir se") },
                     visualTransformation = PasswordVisualTransformation(), singleLine = true,
-                    modifier = Modifier.fillMaxWidth())
+                    modifier = Modifier.fillMaxWidth(), colors = guardFieldColors(), shape = RoundedCornerShape(14.dp))
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(ownerNumber, { ownerNumber = it },
                     label = { Text("Trusted number (SMS command ke liye)") },
-                    singleLine = true, modifier = Modifier.fillMaxWidth())
+                    singleLine = true, modifier = Modifier.fillMaxWidth(), colors = guardFieldColors(), shape = RoundedCornerShape(14.dp))
                 if (error.isNotBlank()) {
                     Text(error, color = Color(0xFFFF5252), modifier = Modifier.padding(top = 8.dp))
                 }
@@ -354,11 +367,11 @@ private fun AccountCard(bump: () -> Unit) {
                 "tabhi location/photo website panel par jayega.", color = Sub, fontSize = 13.sp)
             Spacer(Modifier.height(10.dp))
             OutlinedTextField(username, { username = it }, label = { Text("Account ID") },
-                singleLine = true, modifier = Modifier.fillMaxWidth())
+                singleLine = true, modifier = Modifier.fillMaxWidth(), colors = guardFieldColors(), shape = RoundedCornerShape(14.dp))
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(password, { password = it }, label = { Text("Password") },
                 visualTransformation = PasswordVisualTransformation(), singleLine = true,
-                modifier = Modifier.fillMaxWidth())
+                modifier = Modifier.fillMaxWidth(), colors = guardFieldColors(), shape = RoundedCornerShape(14.dp))
             Spacer(Modifier.height(10.dp))
             GreenButton(if (busy) "Wait…" else "ID banao (register)") {
                 if (busy) return@GreenButton
@@ -453,7 +466,7 @@ private fun Dashboard(refresh: Int, bump: () -> Unit) {
                             GuardPrefs.protectionOn = on
                             if (on) GuardService.start(context) else GuardService.stop(context)
                         },
-                        colors = SwitchDefaults.colors(checkedThumbColor = Accent),
+                        colors = SwitchDefaults.colors(checkedThumbColor = Color.Black, checkedTrackColor = Accent, uncheckedThumbColor = Sub, uncheckedTrackColor = Color(0xFF1C1F26)),
                     )
                 }
                 Spacer(Modifier.height(10.dp))
@@ -476,7 +489,7 @@ private fun Dashboard(refresh: Int, bump: () -> Unit) {
                                 if (on) GuardService.ACTION_LOST_ON else GuardService.ACTION_LOST_OFF,
                             )
                         },
-                        colors = SwitchDefaults.colors(checkedThumbColor = Color(0xFFFF5252)),
+                        colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = Color(0xFFFF5252), uncheckedThumbColor = Sub, uncheckedTrackColor = Color(0xFF1C1F26)),
                     )
                 }
                 if (msg.isNotBlank()) Text(msg, color = Accent, modifier = Modifier.padding(top = 8.dp))
@@ -609,7 +622,7 @@ private fun Dashboard(refresh: Int, bump: () -> Unit) {
                                 locked = on
                                 GuardPrefs.setAppLocked(app.packageName, on)
                             },
-                            colors = SwitchDefaults.colors(checkedThumbColor = Accent),
+                            colors = SwitchDefaults.colors(checkedThumbColor = Color.Black, checkedTrackColor = Accent, uncheckedThumbColor = Sub, uncheckedTrackColor = Color(0xFF1C1F26)),
                         )
                     }
                 }
@@ -673,7 +686,7 @@ private fun Dashboard(refresh: Int, bump: () -> Unit) {
                 if (pwDialog == "admin_off") {
                     OutlinedTextField(pw, { pw = it }, label = { Text("Password") },
                         visualTransformation = PasswordVisualTransformation(), singleLine = true,
-                        modifier = Modifier.fillMaxWidth())
+                        modifier = Modifier.fillMaxWidth(), colors = guardFieldColors(), shape = RoundedCornerShape(14.dp))
                     Spacer(Modifier.height(8.dp))
                     GreenButton("Password check karke admin band karo") {
                         if (GuardPrefs.checkPassword(pw)) {
