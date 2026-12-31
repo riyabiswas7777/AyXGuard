@@ -263,21 +263,27 @@ private fun ConsentSetup(onDone: () -> Unit) {
                         ownerNumber.filter { it.isDigit() }.length < 10 ->
                             error = "Enter a valid trusted number"
                         else -> {
-                            busy = true; error = ""
-                            scope.launch {
-                                // Register first; if the ID already exists, try logging in.
-                                var err = Backend.accountAuth(username, password, register = true)
-                                if (err != null && err.contains("already exists")) {
-                                    err = Backend.accountAuth(username, password, register = false)
-                                }
-                                busy = false
-                                if (err == null || err.contains("Internet")) {
-                                    GuardPrefs.username = username
-                                    GuardPrefs.setPassword(password)
-                                    GuardPrefs.ownerNumber = ownerNumber
-                                    GuardPrefs.setConsent()
+                            // Save the device-admin password on this phone FIRST.
+                            // It must not depend on the backend: a server error
+                            // (e.g. 404 before deploy) used to skip the save.
+                            if (!GuardPrefs.setPassword(password)) {
+                                error = "Password could not be saved, please retry"
+                            } else {
+                                GuardPrefs.username = username
+                                GuardPrefs.ownerNumber = ownerNumber
+                                GuardPrefs.setConsent()
+                                busy = true; error = ""
+                                scope.launch {
+                                    var err = Backend.accountAuth(username, password, register = true)
+                                    if (err != null && err.contains("already exists")) {
+                                        err = Backend.accountAuth(username, password, register = false)
+                                    }
+                                    busy = false
+                                    // Setup is complete locally either way; if the
+                                    // backend failed, the dashboard account card
+                                    // shows "not connected" and can retry.
                                     onDone()
-                                } else error = err
+                                }
                             }
                         }
                     }
@@ -292,16 +298,18 @@ private fun ConsentSetup(onDone: () -> Unit) {
                         ownerNumber.filter { it.isDigit() }.length < 10 ->
                             error = "Enter a valid trusted number"
                         else -> {
-                            busy = true; error = ""
-                            scope.launch {
-                                val err = Backend.accountAuth(username, password, register = false)
-                                busy = false
-                                if (err == null) {
-                                    GuardPrefs.setPassword(password)
-                                    GuardPrefs.ownerNumber = ownerNumber
-                                    GuardPrefs.setConsent()
+                            if (!GuardPrefs.setPassword(password)) {
+                                error = "Password could not be saved, please retry"
+                            } else {
+                                GuardPrefs.username = username
+                                GuardPrefs.ownerNumber = ownerNumber
+                                GuardPrefs.setConsent()
+                                busy = true; error = ""
+                                scope.launch {
+                                    Backend.accountAuth(username, password, register = false)
+                                    busy = false
                                     onDone()
-                                } else error = err
+                                }
                             }
                         }
                     }
@@ -379,7 +387,11 @@ private fun AccountCard(bump: () -> Unit) {
                 scope.launch {
                     val err = Backend.accountAuth(username, password, register = true)
                     busy = false
-                    msg = err ?: "Account created, connected ✓"
+                    if (err == null) {
+                        GuardPrefs.username = username
+                        GuardPrefs.setPassword(password)
+                    }
+                    msg = err ?: "Account created, connected ✓ Password saved on this phone"
                     if (err == null) bump()
                 }
             }
@@ -390,7 +402,11 @@ private fun AccountCard(bump: () -> Unit) {
                 scope.launch {
                     val err = Backend.accountAuth(username, password, register = false)
                     busy = false
-                    msg = err ?: "Logged in, connected ✓"
+                    if (err == null) {
+                        GuardPrefs.username = username
+                        GuardPrefs.setPassword(password)
+                    }
+                    msg = err ?: "Logged in, connected ✓ Password saved on this phone"
                     if (err == null) bump()
                 }
             }
@@ -409,6 +425,8 @@ private fun Dashboard(refresh: Int, bump: () -> Unit) {
     var showData by remember { mutableStateOf("") }
     var pwDialog by remember { mutableStateOf("") } // "admin_off" etc
     var pw by remember { mutableStateOf("") }
+    var curPw by remember { mutableStateOf("") }
+    var newPw by remember { mutableStateOf("") }
     var msg by remember { mutableStateOf("") }
 
     val permLauncher = rememberLauncherForActivityResult(
@@ -669,6 +687,55 @@ private fun Dashboard(refresh: Int, bump: () -> Unit) {
                         "GUARD <password> DATA",
                     color = Sub, fontSize = 14.sp,
                 )
+            }
+        }
+
+        item {
+            GuardCard {
+                Text("Device Admin password", color = Color.White, fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(6.dp))
+                if (GuardPrefs.hasPassword) {
+                    Text("Password saved on this phone ✓", color = Accent, fontSize = 14.sp)
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(curPw, { curPw = it }, label = { Text("Current password") },
+                        visualTransformation = PasswordVisualTransformation(), singleLine = true,
+                        modifier = Modifier.fillMaxWidth(), colors = guardFieldColors(), shape = RoundedCornerShape(14.dp))
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(newPw, { newPw = it }, label = { Text("New password") },
+                        visualTransformation = PasswordVisualTransformation(), singleLine = true,
+                        modifier = Modifier.fillMaxWidth(), colors = guardFieldColors(), shape = RoundedCornerShape(14.dp))
+                    Spacer(Modifier.height(8.dp))
+                    DarkButton("Change password") {
+                        msg = when {
+                            !GuardPrefs.checkPassword(curPw) -> "Current password is wrong"
+                            newPw.length < 6 -> "New password must be at least 6 characters"
+                            GuardPrefs.setPassword(newPw) -> {
+                                curPw = ""; newPw = ""; "Password changed and saved ✓"
+                            }
+                            else -> "Password could not be saved, please retry"
+                        }
+                    }
+                } else {
+                    Text("No password saved yet. Create one — it is needed to turn off " +
+                        "Device Admin, unlock locked apps and for SMS commands.",
+                        color = Color(0xFFFF5252), fontSize = 14.sp)
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(newPw, { newPw = it }, label = { Text("Create password") },
+                        visualTransformation = PasswordVisualTransformation(), singleLine = true,
+                        modifier = Modifier.fillMaxWidth(), colors = guardFieldColors(), shape = RoundedCornerShape(14.dp))
+                    Spacer(Modifier.height(8.dp))
+                    GreenButton("Save password") {
+                        msg = when {
+                            newPw.length < 6 -> "Password must be at least 6 characters"
+                            GuardPrefs.setPassword(newPw) -> {
+                                newPw = ""; bump(); "Password saved ✓"
+                            }
+                            else -> "Password could not be saved, please retry"
+                        }
+                    }
+                }
+                if (msg.isNotBlank()) Text(msg, color = Accent, modifier = Modifier.padding(top = 8.dp))
             }
         }
 

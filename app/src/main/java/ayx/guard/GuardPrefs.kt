@@ -27,16 +27,19 @@ object GuardPrefs {
     }
 
     val consentDone: Boolean get() = prefs.getBoolean("consent", false)
-    fun setConsent() = prefs.edit().putBoolean("consent", true).apply()
+    fun setConsent() { prefs.edit().putBoolean("consent", true).commit() }
 
     val hasPassword: Boolean get() = prefs.getString("pw_hash", null) != null
 
-    fun setPassword(password: String) {
+    /** Synchronous commit + read-back verify: apply() could be lost if the
+     *  app was killed/crashed right after setup, so the password never saved. */
+    fun setPassword(password: String): Boolean {
         val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
-        prefs.edit()
+        val ok = prefs.edit()
             .putString("pw_salt", salt.joinToString("") { "%02x".format(it) })
             .putString("pw_hash", hash(salt, password))
-            .apply()
+            .commit()
+        return ok && checkPassword(password)
     }
 
     fun checkPassword(password: String): Boolean {
@@ -56,7 +59,7 @@ object GuardPrefs {
     /** Trusted number that may send SMS commands (owner's other phone). */
     var ownerNumber: String
         get() = prefs.getString("owner_number", "") ?: ""
-        set(v) = prefs.edit().putString("owner_number", v.filter { it.isDigit() || it == '+' }).apply()
+        set(v) { prefs.edit().putString("owner_number", v.filter { it.isDigit() || it == '+' }).commit() }
 
     var protectionOn: Boolean
         get() = prefs.getBoolean("protection", false)
@@ -72,7 +75,7 @@ object GuardPrefs {
     /** Backend account ID (username) created in app. */
     var username: String
         get() = prefs.getString("username", "") ?: ""
-        set(v) = prefs.edit().putString("username", v.trim().lowercase()).apply()
+        set(v) { prefs.edit().putString("username", v.trim().lowercase()).commit() }
 
     /** Guard account token (location/commands), separate from the watch JWT. */
     var guardToken: String?
